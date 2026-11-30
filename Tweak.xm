@@ -1,0 +1,46 @@
+#import <Foundation/Foundation.h>
+#import <UIKit/UIKit.h>
+
+// Ссылка на твой файл
+#define KEYS_URL @"https://msevcov143-cpu.github.io/tskey666777/keys.txt"
+
+%hook UIApplication
+
+- (void)applicationDidFinishLaunching:(UIApplication *)application {
+    NSString *savedKey = [[NSUserDefaults standardUserDefaults] stringForKey:@"ts_key"];
+    
+    if (savedKey && savedKey.length > 0) {
+        [self checkKey:savedKey app:application];
+    } else {
+        UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"True Skate Auth"
+                                                                       message:@"Введите ключ:"
+                                                                preferredStyle:UIAlertControllerStyleAlert];
+        [alert addTextFieldWithConfigurationHandler:^(UITextField *tf) {
+            tf.placeholder = @"Ключ...";
+        }];
+        [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+            NSString *entered = alert.textFields.firstObject.text;
+            [self checkKey:entered app:application];
+        }]];
+        [alert addAction:[UIAlertAction actionWithTitle:@"Выход" style:UIAlertActionStyleCancel handler:^(UIAlertAction *action) { exit(0); }]];
+        
+        [application.keyWindow.rootViewController presentViewController:alert animated:YES completion:nil];
+    }
+}
+
+- (void)checkKey:(NSString *)key app:(UIApplication *)app {
+    NSURL *url = [NSURL URLWithString:KEYS_URL];
+    NSString *list = [NSString stringWithContentsOfURL:url encoding:NSUTF8StringEncoding error:nil];
+    
+    if ([list containsString:key]) {
+        [[NSUserDefaults standardUserDefaults] setObject:key forKey:@"ts_key"];
+        [[NSUserDefaults standardUserDefaults] synchronize];
+        %orig;
+    } else {
+        UIAlertController *err = [UIAlertController alertControllerWithTitle:@"Ошибка" message:@"Неверный ключ" preferredStyle:UIAlertControllerStyleAlert];
+        [err addAction:[UIAlertAction actionWithTitle:@"Выход" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) { exit(0); }]];
+        [app.keyWindow.rootViewController presentViewController:err animated:YES completion:nil];
+    }
+}
+
+%end
